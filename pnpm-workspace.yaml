@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+# Fail the install instead of warning when the Node.js version is wrong.
+engineStrict: true
