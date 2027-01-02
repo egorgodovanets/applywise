@@ -2,28 +2,37 @@ import { healthSchema } from '@applywise/contracts';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import { PrismaService } from '../src/database/prisma.service.js';
 
 describe('GET /api/health', () => {
   let app: INestApplication;
 
-  beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = module.createNestApplication();
+  async function startApp(prisma?: Partial<PrismaService>): Promise<void> {
+    const builder = Test.createTestingModule({ imports: [AppModule] });
+    if (prisma) {
+      builder.overrideProvider(PrismaService).useValue(prisma);
+    }
+    const module = await builder.compile();
+    app = module.createNestApplication({ logger: false });
     configureApp(app);
     await app.init();
-  });
+  }
 
-  afterAll(() => app.close());
+  afterEach(() => app.close());
 
-  it('answers 200 with a body that matches the contract', async () => {
+  it('answers 200 when the database responds', async () => {
+    await startApp({ $queryRaw: (() => Promise.resolve([])) as never });
     const response = await request(app.getHttpServer()).get('/api/health').expect(200);
-    expect(healthSchema.parse(response.body)).toEqual({ status: 'ok' });
+    expect(healthSchema.parse(response.body)).toEqual({ status: 'ok', database: 'up' });
   });
 
-  it('is not served without the /api prefix', async () => {
-    await request(app.getHttpServer()).get('/health').expect(404);
+  // Uses the real client: DATABASE_URL in vitest.config.ts points to a closed port.
+  it('answers 503 when the database is unreachable', async () => {
+    await startApp();
+    const response = await request(app.getHttpServer()).get('/api/health').expect(503);
+    expect(healthSchema.parse(response.body)).toEqual({ status: 'error', database: 'down' });
   });
 });

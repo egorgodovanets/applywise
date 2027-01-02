@@ -5,3 +5,8 @@ packages:
 
 # Fail the install instead of warning when the Node.js version is wrong.
 engineStrict: true
+
+# pnpm blocks install scripts of dependencies by default. Prisma needs them to download its migration engine.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
