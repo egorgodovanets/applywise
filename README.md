@@ -15,14 +15,16 @@ Keeps job applications in one place: stages, resume versions, notes and follow-u
 
 ## Getting started
 
-Requires Node.js 26 and pnpm 12.
+Requires Node.js 26, pnpm 12 and a running Docker.
 
 ```sh
 pnpm install
 cp .env.example .env
+pnpm db:up
+pnpm db:migrate
 pnpm dev
 ```
 
-The API answers at http://localhost:3000/api/health.
+The API answers at http://localhost:3000/api/health. Stop the database with `docker compose down`; the data stays.
 
 Checks: `pnpm build`, `pnpm typecheck`, `pnpm test`.
